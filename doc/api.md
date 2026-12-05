@@ -44,6 +44,20 @@
   * [CONSOLE\_TITLE](#notesmgr.console.CONSOLE_TITLE)
   * [show\_said](#notesmgr.console.show_said)
   * [console\_or\_window](#notesmgr.console.console_or_window)
+* [notesmgr.folder\_lookup](#notesmgr.folder_lookup)
+  * [NO\_MATCH](#notesmgr.folder_lookup.NO_MATCH)
+  * [AMBIGUOUS](#notesmgr.folder_lookup.AMBIGUOUS)
+  * [LookupStep](#notesmgr.folder_lookup.LookupStep)
+  * [exact](#notesmgr.folder_lookup.exact)
+  * [folded](#notesmgr.folder_lookup.folded)
+  * [is\_full\_path](#notesmgr.folder_lookup.is_full_path)
+  * [ends\_with](#notesmgr.folder_lookup.ends_with)
+  * [ends\_in\_name](#notesmgr.folder_lookup.ends_in_name)
+  * [STEPS](#notesmgr.folder_lookup.STEPS)
+  * [find\_folder](#notesmgr.folder_lookup.find_folder)
+  * [folder\_names](#notesmgr.folder_lookup.folder_names)
+  * [keyed](#notesmgr.folder_lookup.keyed)
+  * [only\_one](#notesmgr.folder_lookup.only_one)
 * [notesmgr.menu\_bar](#notesmgr.menu_bar)
   * [UNLABELED\_TYPES](#notesmgr.menu_bar.UNLABELED_TYPES)
   * [MenuEntry](#notesmgr.menu_bar.MenuEntry)
@@ -93,6 +107,8 @@
   * [PROGRAM\_NAME](#notesmgr.cmd_line.PROGRAM_NAME)
   * [DESCRIPTION](#notesmgr.cmd_line.DESCRIPTION)
   * [FOLDER\_HELP](#notesmgr.cmd_line.FOLDER_HELP)
+  * [FOCUS\_HELP](#notesmgr.cmd_line.FOCUS_HELP)
+  * [NO\_PROJECT\_TO\_FOCUS](#notesmgr.cmd_line.NO_PROJECT_TO_FOCUS)
   * [VERSION\_HELP](#notesmgr.cmd_line.VERSION_HELP)
   * [CommandLine](#notesmgr.cmd_line.CommandLine)
   * [argument\_parser](#notesmgr.cmd_line.argument_parser)
@@ -297,10 +313,12 @@
   * [open\_config\_editor](#notesmgr.config_editor.open_config_editor)
 * [notesmgr.application](#notesmgr.application)
   * [NO\_WINDOW](#notesmgr.application.NO_WINDOW)
+  * [FOCUS\_TITLE](#notesmgr.application.FOCUS_TITLE)
   * [main](#notesmgr.application.main)
   * [report\_versions](#notesmgr.application.report_versions)
   * [new\_root](#notesmgr.application.new_root)
   * [open\_window](#notesmgr.application.open_window)
+  * [focus\_folder](#notesmgr.application.focus_folder)
   * [run\_window](#notesmgr.application.run_window)
 * [notesmgr.trash](#notesmgr.trash)
   * [send\_to\_trash](#notesmgr.trash.send_to_trash)
@@ -1294,6 +1312,173 @@ would be lost. It is gathered instead and shown in a window once
 all of it is said, while a stream that is there is written to as
 usual.
 
+<a id="notesmgr.folder_lookup"></a>
+
+# notesmgr.folder\_lookup
+
+Finding the folder of a project that the command line names.
+
+<a id="notesmgr.folder_lookup.NO_MATCH"></a>
+
+#### NO\_MATCH
+
+What is said when no folder fits what the command line names.
+
+<a id="notesmgr.folder_lookup.AMBIGUOUS"></a>
+
+#### AMBIGUOUS
+
+What is said when several folders fit what the command line names.
+
+<a id="notesmgr.folder_lookup.LookupStep"></a>
+
+## LookupStep Objects
+
+```python
+class LookupStep(NamedTuple)
+```
+
+One way of comparing the names leading to a folder with a wanted one.
+
+Both the names leading to a folder, the name of the root folder
+first, and the names wanted are given through the key, before the
+test compares them.
+
+<a id="notesmgr.folder_lookup.exact"></a>
+
+#### exact
+
+```python
+def exact(name: str) -> str
+```
+
+Return a name as it is compared case sensitively.
+
+A name typed on the command line is usually composed (NFC), while
+the file system may give it decomposed (NFD), so both are composed.
+
+<a id="notesmgr.folder_lookup.folded"></a>
+
+#### folded
+
+```python
+def folded(name: str) -> str
+```
+
+Return a name as it is compared case insensitively.
+
+<a id="notesmgr.folder_lookup.is_full_path"></a>
+
+#### is\_full\_path
+
+```python
+def is_full_path(names: tuple[str, ...], wanted: tuple[str, ...]) -> bool
+```
+
+Return whether the wanted path leads from the root to the folder.
+
+The root folder itself is wanted by an empty path, such as '.'.
+
+<a id="notesmgr.folder_lookup.ends_with"></a>
+
+#### ends\_with
+
+```python
+def ends_with(names: tuple[str, ...], wanted: tuple[str, ...]) -> bool
+```
+
+Return whether the wanted path leads to the folder from anywhere.
+
+A wanted path of one name is the name of the folder, and the root
+folder is wanted by its own name.
+
+<a id="notesmgr.folder_lookup.ends_in_name"></a>
+
+#### ends\_in\_name
+
+```python
+def ends_in_name(names: tuple[str, ...], wanted: tuple[str, ...]) -> bool
+```
+
+Return whether the wanted path is a substring of the folder path.
+
+The substring has to end in the name of the folder itself, so that
+a folder is not found through a name of a folder above it.
+
+<a id="notesmgr.folder_lookup.STEPS"></a>
+
+#### STEPS
+
+The ways of finding a folder, tried in order until one finds any.
+
+<a id="notesmgr.folder_lookup.find_folder"></a>
+
+#### find\_folder
+
+```python
+def find_folder(tree: Folder, wanted: str) -> Path
+```
+
+Return the folder of a project that the command line names.
+
+The ways in STEPS are tried in order, and the first one that finds
+any folder decides. Folders are separated by '/', and on Microsoft
+Windows also by a backslash. Hidden folders, and folders reached through
+a symbolic link, are no folders of the project and are never found.
+
+**Arguments**:
+
+- `tree` - The folders of the project, the root folder at the top.
+- `wanted` - The name or path of the folder, or a part of either.
+  
+
+**Returns**:
+
+  The folder that was found.
+  
+
+**Raises**:
+
+- `NotesmgrError` - No folder fits, or the first way that finds
+  any finds more than one.
+
+<a id="notesmgr.folder_lookup.folder_names"></a>
+
+#### folder\_names
+
+```python
+def folder_names(tree: Folder) -> dict[Path, tuple[str, ...]]
+```
+
+Return every folder of a tree, with the names leading to it.
+
+The names start with the name of the root folder, which is taken
+from its absolute path, as a root given as '.' has no name.
+
+<a id="notesmgr.folder_lookup.keyed"></a>
+
+#### keyed
+
+```python
+def keyed(step: LookupStep, names: tuple[str, ...]) -> tuple[str, ...]
+```
+
+Return names as one way of finding a folder compares them.
+
+<a id="notesmgr.folder_lookup.only_one"></a>
+
+#### only\_one
+
+```python
+def only_one(found: list[Path], root: Path, wanted: str) -> Path
+```
+
+Return the one folder found, or say which ones were found.
+
+**Raises**:
+
+- `NotesmgrError` - More than one folder was found.
+
 <a id="notesmgr.menu_bar"></a>
 
 # notesmgr.menu\_bar
@@ -1863,6 +2048,18 @@ What the command line help says this program is for.
 
 What the command line help says about the project folder.
 
+<a id="notesmgr.cmd_line.FOCUS_HELP"></a>
+
+#### FOCUS\_HELP
+
+What the command line help says about the folder to focus on.
+
+<a id="notesmgr.cmd_line.NO_PROJECT_TO_FOCUS"></a>
+
+#### NO\_PROJECT\_TO\_FOCUS
+
+What is said when a folder to focus on is named without a project.
+
 <a id="notesmgr.cmd_line.VERSION_HELP"></a>
 
 #### VERSION\_HELP
@@ -1899,9 +2096,12 @@ def parse_command_line(argv: Optional[list[str]] = None) -> CommandLine
 
 Return what the given command line, or sys.argv, asked for.
 
-Whether the named folder holds a project is not decided here. A
-graphical application says that in a window of its own, and not on
-an error stream that a program started from a desktop has not got.
+Whether the named folder holds a project, and whether the project
+holds the folder to focus on, is not decided here. A graphical
+application says that in a window of its own, and not on an error
+stream that a program started from a desktop has not got. A folder
+to focus on with no project to look for it in is refused, as
+notesmgr remembers no project from one run to the next.
 
 **Arguments**:
 
@@ -4549,6 +4749,12 @@ Start-up of the notesmgr application.
 
 What is said when there is no display to show a window on.
 
+<a id="notesmgr.application.FOCUS_TITLE"></a>
+
+#### FOCUS\_TITLE
+
+Title of the window saying that the folder to focus on was not found.
+
 <a id="notesmgr.application.main"></a>
 
 #### main
@@ -4562,7 +4768,9 @@ Run the notesmgr graphical user interface until the user quits.
 A command line asking for version information is answered on the
 standard output stream, and no window is opened for it. A command
 line naming a project folder opens that project, and says in a
-window of its own when the folder holds no project. What the
+window of its own when the folder holds no project. A folder to
+focus on is then looked for in the project, and focused on as the
+user would by selecting it and asking to focus on it. What the
 command line has to say is shown in a window where there is no
 console to say it on.
 
@@ -4608,17 +4816,39 @@ Return the root window, or leave saying why there can be none.
 #### open\_window
 
 ```python
-def open_window(root: tkinter.Tk, project: Optional[Path]) -> None
+def open_window(root: tkinter.Tk, command_line: CommandLine) -> None
 ```
 
 Fill the root window, and open the named project in it, if any.
+
+The folder to focus on is looked for only in a project that opened.
+
+<a id="notesmgr.application.focus_folder"></a>
+
+#### focus\_folder
+
+```python
+def focus_folder(window: MainWindow, wanted: str) -> None
+```
+
+Select a folder of the open project, and focus on it.
+
+That is what the user does by selecting the folder and asking to
+focus on it. A name that fits no folder, or more than one, is told
+about in a window, and the project is left shown as it is.
+
+**Arguments**:
+
+- `window` - The main window, with a project open in it.
+- `wanted` - The name or path of the folder, or a part of either,
+  as find_folder looks for it.
 
 <a id="notesmgr.application.run_window"></a>
 
 #### run\_window
 
 ```python
-def run_window(project: Optional[Path]) -> None
+def run_window(command_line: CommandLine) -> None
 ```
 
 Show the main window until the user quits.
@@ -4628,7 +4858,7 @@ the standard error stream and in a pop-up, as it may hang.
 
 **Arguments**:
 
-- `project` - The project to open at start, None for none at all.
+- `command_line` - What the command line asked notesmgr to do.
 
 <a id="notesmgr.trash"></a>
 

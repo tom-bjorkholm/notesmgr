@@ -200,13 +200,34 @@ configuration.
 
 ````sh
 notesmgr [PROJECT_FOLDER]
+notesmgr PROJECT_FOLDER -F FOLDER
 notesmgr --version
 ````
 
-Started with a folder, `notesmgr` opens the project in it. `--version`
-reports the versions of `notesmgr` and of the packages it uses, and
-which newer releases there are, just as `Help` → `Version information…`
-does.
+Started with a folder, `notesmgr` opens the project in it.
+
+`-F FOLDER` (or `--focus FOLDER`) then selects one folder of the
+project and focuses on it, as `Folder` → `Focus on current folder`
+does. `FOLDER` is a folder name or a path of folders separated by `/`
+(on Windows also by `\`), such as `plans` or `work/plans`. The first of
+these ways that finds any folder decides:
+
+1. The path from the root of the project. `.` is the root itself.
+2. The path ending a folder path anywhere in the project. The name of
+   the root folder counts as a folder name, so `notes/work` works for
+   a project in the folder `notes`.
+3. Steps 1 and 2 again, ignoring case.
+4. Part of a folder path, ending in the name of the folder itself, so
+   that `ork/pla` finds `work/plans`.
+5. Step 4 again, ignoring case.
+
+If the deciding way finds more than one folder, or no way finds any,
+the project opens without focusing, and a window lists the folders
+found or says that none was.
+
+`--version` reports the versions of `notesmgr` and of the packages it
+uses, and which newer releases there are, just as `Help` → `Version
+information…` does.
 
 ## Details
 

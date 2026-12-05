@@ -19,6 +19,7 @@ from notesmgr import main_window as window_module
 from notesmgr.application import NO_WINDOW, main, new_root
 from notesmgr.config import NoteExtension
 from notesmgr.errors import NotesmgrError
+from notesmgr.folder_lookup import NO_MATCH
 from notesmgr.main_window import APPLICATION_NAME, MainWindow
 
 REPORT = 'notesmgr 0.0.1\n'
@@ -151,6 +152,7 @@ def fixture_no_dialogs(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         told.append(message)
     monkeypatch.setattr(window_module, 'show_info', record)
     monkeypatch.setattr(window_module, 'show_error', record)
+    monkeypatch.setattr(application_module, 'show_error', record)
     return told
 
 
@@ -186,6 +188,36 @@ def test_named_no_project(shown: list[WindowState], tmp_path: Path,
                           no_dialogs: list[str]) -> None:
     """A folder that is no project is reported, and the window still opens."""
     main([str(tmp_path)])
+    assert len(no_dialogs) == 1
+    assert shown[0].title == APPLICATION_NAME
+
+
+def test_focus_found(shown: list[WindowState], project: Path,
+                     no_dialogs: list[str]) -> None:
+    """A folder to focus on that the project holds tells nothing."""
+    main([str(project), '--focus', 'notes'])
+    assert shown[0].title == f'{APPLICATION_NAME} — notes'
+    assert not no_dialogs
+
+
+def test_focus_not_found(shown: list[WindowState], project: Path,
+                         no_dialogs: list[str]) -> None:
+    """A folder to focus on that is not found is told of in a window.
+
+    The project is opened all the same.
+    """
+    main([str(project), '-F', 'nothing'])
+    assert no_dialogs == [NO_MATCH.format(wanted='nothing')]
+    assert shown[0].title == f'{APPLICATION_NAME} — notes'
+
+
+def test_focus_in_no_project(shown: list[WindowState], tmp_path: Path,
+                             no_dialogs: list[str]) -> None:
+    """No folder is looked for in a folder that holds no project.
+
+    Only the missing project is told of, not the folder as well.
+    """
+    main([str(tmp_path), '-F', 'nothing'])
     assert len(no_dialogs) == 1
     assert shown[0].title == APPLICATION_NAME
 
