@@ -319,4 +319,4 @@ Source code and tests are available at
 - No pylint warnings.
 - No python layout warnings.
 - Built version(s): 0.4.0
-- Build and test using Python 3.12.10
+- Build and test using Python 3.13.17
