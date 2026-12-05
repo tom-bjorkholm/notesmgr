@@ -36,6 +36,8 @@ dynamic = ["dependencies", "version"]
 notesmgr = "notesmgr.application:main"
 
 [tool.pytest.ini_options]
+faulthandler_timeout = 60
+faulthandler_exit_on_timeout = true
 markers = [
     "focus_sensitive: needs an unlocked display and an undisturbed focused window"
 ]

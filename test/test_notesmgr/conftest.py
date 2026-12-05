@@ -10,9 +10,15 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Iterator
 import pytest
+from edit_cfg_json_tk import bad_tk_version_for_os
+from edit_cfg_json_tk.old_tk_pytest import OLD_TK_MARKER, register_old_tk, \
+    skip_on_old_tk
 from notesmgr import trash
 from notesmgr.config_files import CONFIG_VARIABLE
 from notesmgr.main_window import MainWindow
+
+OLD_TK_NOTE = f', too old for this OS: tests marked {OLD_TK_MARKER} skipped'
+"""What the report header adds when Tk may hang on this system."""
 
 
 def tk_description() -> str:
@@ -20,7 +26,8 @@ def tk_description() -> str:
 
     The exact Tk version and the windowing system are only known once
     Tk has opened a display, so without one only its major and minor
-    version are told.
+    version are told. A Tk too old for the operating system is said
+    to be, as it explains the tests skipped for it.
     """
     try:
         root = tkinter.Tk()
@@ -29,14 +36,29 @@ def tk_description() -> str:
     root.withdraw()
     patch_level = root.getvar('tk_patchLevel')
     system = root.call('tk', 'windowingsystem')
+    note = OLD_TK_NOTE if bad_tk_version_for_os(root) else ''
     root.destroy()
-    return f'Tk {patch_level}, windowing system {system}'
+    return f'Tk {patch_level}, windowing system {system}{note}'
 
 
 def pytest_report_header() -> str:
     """Tell which Tcl/Tk the tests run on, to help explain Tk failures."""
     tcl_level = tkinter.Tcl().call('info', 'patchlevel')
     return f'tcl/tk: Tcl {tcl_level}, {tk_description()}'
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Register the marker of the tests that hang on a too old Tk."""
+    register_old_tk(config)
+
+
+def pytest_runtest_setup(item: pytest.Item) -> None:
+    """Skip a test marked to hang on a too old Tk, if Tk is that old.
+
+    The first call also warns about a too old Tk on the standard error
+    stream only, so that no later warning pop-up can block the tests.
+    """
+    skip_on_old_tk(item)
 
 
 @pytest.fixture(name='tk_root', scope='session')

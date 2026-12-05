@@ -5258,6 +5258,9 @@ def run_window(project: Optional[Path]) -> None
 
 Show the main window until the user quits.
 
+A Tk too old for the operating system is warned about first, on
+the standard error stream and in a pop-up, as it may hang.
+
 **Arguments**:
 
 - `project` - The project to open at start, None for none at all.

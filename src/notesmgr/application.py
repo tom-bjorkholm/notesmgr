@@ -10,6 +10,7 @@ from contextlib import suppress
 from functools import partial
 from pathlib import Path
 from typing import Optional
+from edit_cfg_json_tk import warn_if_bad_tk_version
 from notesmgr.cmd_line import parse_command_line
 from notesmgr.console import console_or_window
 from notesmgr.errors import NotesmgrError
@@ -82,10 +83,14 @@ def open_window(root: tkinter.Tk, project: Optional[Path]) -> None:
 def run_window(project: Optional[Path]) -> None:
     """Show the main window until the user quits.
 
+    A Tk too old for the operating system is warned about first, on
+    the standard error stream and in a pop-up, as it may hang.
+
     Args:
         project: The project to open at start, None for none at all.
     """
     root = new_root()
+    warn_if_bad_tk_version(root)
     report_failures(root).run(partial(open_window, root, project))
     root.mainloop()
     # Quitting through the menu has already destroyed the root window.

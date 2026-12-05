@@ -37,6 +37,13 @@ class WindowState(NamedTuple):
     widget_classes: list[str]
 
 
+def window_state(root: tkinter.Misc) -> WindowState:
+    """Return what the root window looks like now."""
+    assert isinstance(root, tkinter.Tk)
+    classes = [child.winfo_class() for child in root.winfo_children()]
+    return WindowState(root, root.title(), classes)
+
+
 @pytest.fixture(name='shown')
 def fixture_shown(tk_root: tkinter.Tk,
                   monkeypatch: pytest.MonkeyPatch) -> list[WindowState]:
@@ -46,11 +53,22 @@ def fixture_shown(tk_root: tkinter.Tk,
 
     def record(root: tkinter.Misc, _unused: int = 0) -> None:
         """Stand in for tkinter.Misc.mainloop."""
-        assert isinstance(root, tkinter.Tk)
-        classes = [child.winfo_class() for child in root.winfo_children()]
-        shown.append(WindowState(root, root.title(), classes))
+        shown.append(window_state(root))
     monkeypatch.setattr(tkinter.Tk, 'mainloop', record)
     return shown
+
+
+@pytest.fixture(name='warned')
+def fixture_warned(monkeypatch: pytest.MonkeyPatch) -> list[WindowState]:
+    """Record the windows checked for a too old Tk, finding none too old."""
+    warned: list[WindowState] = []
+
+    def record(widget: tkinter.Misc) -> bool:
+        """Stand in for warn_if_bad_tk_version."""
+        warned.append(window_state(widget))
+        return False
+    monkeypatch.setattr(application_module, 'warn_if_bad_tk_version', record)
+    return warned
 
 
 @pytest.fixture(name='reported')
@@ -106,6 +124,21 @@ def test_version_is_printed(shown: list[WindowState], reported: list[TextIO],
     assert capsys.readouterr().out == REPORT
     assert len(reported) == 1
     assert not shown
+
+
+def test_old_tk_warned_first(shown: list[WindowState],
+                             warned: list[WindowState]) -> None:
+    """main() checks for a too old Tk before it fills the root window."""
+    main([])
+    assert [state.root for state in warned] == [shown[0].root]
+    assert not warned[0].widget_classes
+
+
+@pytest.mark.usefixtures('shown', 'reported')
+def test_version_no_tk_check(warned: list[WindowState]) -> None:
+    """A command line asking for versions opens no Tk to check."""
+    main(['--version'])
+    assert not warned
 
 
 @pytest.fixture(name='no_dialogs', autouse=True)

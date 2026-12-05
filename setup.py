@@ -19,13 +19,13 @@ setup(
     ]
   },
   install_requires=[
-    'argcomplete >= 3.7.2',
-    'edit-cfg-json-tk >= 1.1.0',
-    'edit-cfg-json >= 1.1.0',
+    'argcomplete >= 3.8.0',
+    'edit-cfg-json-tk >= 1.2.0',
+    'edit-cfg-json >= 1.2.0',
     'config-as-json >= 1.9',
-    'markdown >= 3.11.3',
-    'types-Markdown >= 3.11.3.20261108',
-    'packaging >= 26.3',
+    'markdown >= 3.11.4',
+    'types-Markdown >= 3.11.4.20261128',
+    'packaging >= 26.4',
     'send2trash >= 2.2.0',
     'types-Send2Trash >= 2.2.0.20261114',
     'versionreporter >= 0.5'
